@@ -4256,7 +4256,11 @@ async function _loadAllDataCore(guarded){
      3) رد فاضي على جهاز متعلّم = عطل تحميل — بنرمي خطأ **قبل ما نلمس الذاكرة
         أصلاً**، فالإقلاع يعرض «إعادة المحاولة» والمزامنة الصامتة بتعدّي الدورة
         دي وتحاول تاني — والبيانات في الحالتين ماتتلمستش. */
-  const liveDb = !!(data && data.settings);
+  const liveDb = !!(data && (
+  data.settings ||
+  data.users ||
+  DATA_KEYS.some(k => Array.isArray(data[k]) && data[k].length > 0)
+));
   if(liveDb){ try{ localStorage.setItem('mers_live_db_seen','1'); }catch(e){} }
   let seenLive = false;
   try{ seenLive = localStorage.getItem('mers_live_db_seen')==='1'; }catch(e){}
