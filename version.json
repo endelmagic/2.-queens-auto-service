@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "channel": "stable",
+  "released_at": "2027-01-01",
+  "title": "Queen’s Auto Service — Stable Release 1.0.0",
+  "notes": [
+    "إصدار مستقر أساسي لنظام Queen’s Auto Service.",
+    "تفعيل فحص الإصدارات من ملف مركزي version.json.",
+    "إظهار تنبيه التحديث على الأجهزة مع تأجيله أثناء العمليات والحفظ.",
+    "الحفاظ على بيانات Supabase وعدم مسح بيانات التطبيق عند التحديث."
+  ]
+}

@@ -3208,7 +3208,7 @@ let currentTab = 'dashboard';
 let loaded = false;
 
 /* رقم النسخة — بيظهر تحت في القايمة عشان تتأكد إن الجهاز فاتح آخر تحديث */
-const APP_VERSION = 'v370';
+const APP_VERSION = '1.0.0';
 
 const STATUSES = ['مستلمة','جاري الفحص','جاري الشغل','جاهزة للتسليم','تم التسليم'];
 const STATUS_TAGCLASS = {'مستلمة':'tag-received','جاري الفحص':'tag-inspect','جاري الشغل':'tag-working','جاهزة للتسليم':'tag-ready','تم التسليم':'tag-delivered','ملغاة':'tag-cancel'};
@@ -5227,67 +5227,60 @@ try{ window.addEventListener('pagehide', ()=>{ if(_tick342() - _cLastSave293 > 6
 try{ window.addEventListener('focus', onPageBackToLife); }catch(e){}
 try{ window.addEventListener('online', ()=>{ _retryUnsaved().catch(()=>{}); if(!_rtConnected){ _rtDownSince = _rtDownSince || (_tick342()-30000); _rtWatchdog(); } silentSyncTick(false); }); }catch(e){}
 
-/* ============ فحص تحديثات النسخة تلقائياً ============
-   GitHub Pages بيبعت Cache-Control: max-age=600 وبيتجاهل meta tags،
-   فبنسأل السيرفر بنفسنا (برابط مكسّر للكاش) ولو فيه نسخة أحدث بنحدّث لوحدنا. */
+/* ============ Queen's Release Update System v1 ============
+   مصدر الإصدار هو version.json بجوار index.html.
+   لا يتم تحديث الصفحة أثناء وجود عملية أو حفظ معلّق أو نافذة مفتوحة.
+   النشر يظل من لوحة الاستضافة؛ الأجهزة تكتشف الإصدار وتطبقه من داخل النظام.
+   لتجهيز إصدار لاحق: حدّث APP_VERSION هنا وversion.json معاً ثم انشر الملفات.
+*/
 async function fetchRemoteVersion(){
-  const url = location.pathname + '?_v=' + Date.now();
-  const res = await fetch(url, { cache:'no-store' });
-  if(!res.ok) throw new Error('fetch failed');
-  const re = /APP_VERSION\s*=\s*'([^']+)'/, ver = s=>{ const m = re.exec(s); return m ? m[1] : null; };
-  /* م347: كل جهاز بيسأل كل دقيقة — كان بينزّل الملف كله (~950 كيلو) كل مرة. دلوقتي بيقرا لحد رقم النسخة ويقفل */
-  if(res.body && res.body.getReader && typeof TextDecoder !== 'undefined'){
-    const rd = res.body.getReader(), dec = new TextDecoder(); let s = '';
-    for(;;){
-      const { done, value } = await rd.read();
-      if(value) s += dec.decode(value, { stream:true });
-      const v = ver(s);
-      if(v || done){ if(!done) rd.cancel().catch(()=>{}); return v; }
-    }
-  }
-  return ver(await res.text());
+  const url = new URL('version.json', document.baseURI);
+  url.searchParams.set('_v', String(Date.now()));
+  const res = await fetch(url.href, { cache:'no-store', headers:{'Cache-Control':'no-cache'} });
+  if(!res.ok) throw new Error('version.json HTTP '+res.status);
+  const data = await res.json();
+  if(!data || typeof data.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(data.version)) throw new Error('invalid version.json');
+  return data;
 }
 function hardReload(){
-  // إعادة تحميل برابط جديد — بتتجاوز كاش المتصفح والـ CDN
-  const base = location.origin + location.pathname;
-  location.replace(base + '?_v=' + Date.now());
+  // إعادة تحميل بعنوان غير قابل للكاش؛ لا نمسح بيانات التطبيق أو Supabase.
+  const u = new URL(location.href);
+  u.searchParams.set('_update', String(Date.now()));
+  location.replace(u.href);
 }
 async function checkForUpdate(silent){
   try{
-    const remote = await fetchRemoteVersion();
-    if(!remote){ if(!silent) toast('مش قادر أقرا رقم النسخة من السيرفر', true); return; }
+    const release = await fetchRemoteVersion();
+    const remote = release.version;
     if(remote === APP_VERSION){
-      if(!silent) toast('إنت على آخر نسخة ('+APP_VERSION+') ✓');
+      if(!silent) toast('إنت على آخر إصدار ('+APP_VERSION+') ✓');
       return;
     }
-    // فيه نسخة أحدث — منقاطعش شغل جاري (حفظ معلق / عملية جارية / نافذة مفتوحة)
+    // أي اختلاف إصدار يستلزم تحديثاً؛ لا نقطع أي شغل جارٍ.
     if(window._opBusy || _pendingSaves > 0 || document.getElementById('modalOverlay')) return;
-    // حارس ضد أي تكرار: منحدّثش تلقائياً لنفس النسخة أكتر من مرة في نفس الجلسة
     let loopGuard = false;
     try{ loopGuard = sessionStorage.getItem('_autoReloadV') === remote; }catch(e){}
-    // على شاشة الدخول (مفيش حد فاتح حساب) → حدّث تلقائياً وبصمت من غير ما نسأل
+    const notes = Array.isArray(release.notes) ? release.notes.filter(x=>typeof x==='string').slice(0,8) : [];
+    const notesHtml = notes.length ? '<br><br><b>أهم التعديلات:</b><br>'+notes.map(x=>'• '+String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))).join('<br>') : '';
     if(!session && !loopGuard){
       try{ sessionStorage.setItem('_autoReloadV', remote); }catch(e){}
-      if(!silent) toast('بيتم تحميل آخر نسخة ('+remote+')...');
-      setTimeout(hardReload, 400);
+      if(!silent) toast('بيتم تحميل إصدار Queen’s الجديد '+remote+'...');
+      setTimeout(hardReload, 500);
       return;
     }
-    // داخل بحساب (أو حصل تكرار غير متوقع) → نسأله الأول عشان منقاطعش شغله
     if(window._updatePrompted) return;
     window._updatePrompted = true;
-    askConfirm('🎉 فيه تحديث جديد للنظام!<br><br>نسختك: <b>'+APP_VERSION+'</b> — المتاح: <b>'+remote+'</b><br><br>هيتم إعادة تحميل الصفحة عشان تاخد التحديث. بياناتك كلها محفوظة ومش هيحصلها حاجة.', ()=>{
+    askConfirm('🎉 تحديث جديد متاح في Queen’s Auto Service!<br><br>الإصدار الحالي: <b>'+APP_VERSION+'</b><br>الإصدار الجديد: <b>'+remote+'</b>'+notesHtml+'<br><br>سيتم إعادة تحميل الصفحة بعد موافقتك. لن يتم حذف بيانات المركز.', ()=>{
+      try{ sessionStorage.setItem('_autoReloadV', remote); }catch(e){}
       hardReload();
     });
-    // لو ألغى، نسأله تاني بعد 10 دقايق
     setTimeout(()=>{ window._updatePrompted = false; }, 600000);
-  }catch(e){ if(!silent) toast('تعذر فحص التحديثات — اتأكد من النت', true); }
+  }catch(e){ if(!silent) toast('تعذر فحص التحديثات — راجع اتصال الإنترنت وملف version.json', true); }
 }
 function startUpdateChecker(){
-  // مش بيشتغل محلياً (file://) ولا في بيئة الاختبار
-  if(typeof location === 'undefined' || typeof fetch !== 'function') return;
-  if(location.protocol === 'file:') return;
-  setTimeout(()=>checkForUpdate(true), 1500);         // بسرعة بعد التحميل (يحل مشكلة كاش جتهب على شاشة الدخول)
-  setInterval(()=>checkForUpdate(true), 60*1000);     // وكل دقيقة
+  if(typeof location === 'undefined' || typeof fetch !== 'function' || location.protocol === 'file:') return;
+  setTimeout(()=>checkForUpdate(true), 1500);
+  setInterval(()=>checkForUpdate(true), 60*1000);
 }
 /* ============ الملاحظة 67: كاشف أدوات المطوّر — مراقبة فقط ============
    لو حد فتح Developer Tools على جهاز مفعّل، بيتسجّل في سجل العمليات وبيوصل

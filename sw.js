@@ -5,7 +5,7 @@
      ⇐ آخر نسخة اتحفظت على الجهاز تفتح، والجديدة بتتحفظ في الخلفية للفتحة الجاية.
    • مكتبة القاعدة (نسخة مثبّتة) والخط: بيتحفظوا على الجهاز مرة واحدة.
    • طلبات القاعدة نفسها (Supabase) مابتتلمسش خالص. */
-const SHELL_CACHE = 'queens-shell-v2';
+const SHELL_CACHE = 'queens-shell-v3';
 const NAV_TIMEOUT_MS = 3000;
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
