@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Queen’s Auto Service">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/x-icon" href="Queens-ERP.ico">
 <!-- منع كاش المتصفح: أي نسخة جديدة تترفع تظهر فوراً على كل الأجهزة بدون مسح كاش يدوي -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1172,7 +1173,7 @@ let _deviceAuthed = false;
 function initSupabase(){
   if(!sbConfigured() || !window.supabase) return false;
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth:{ persistSession:true, autoRefreshToken:true, storageKey:'queens_erp_device' },
+    auth:{ persistSession:true, autoRefreshToken:true, storageKey:'masters_erp_device' },
     /* م179: مهلة 15 ثانية لكل طلب — طلب معلّق على نت واقع كان بيجمّد طابور الحفظ
        كله وكل الأزرار لحد ما الموظف يعمل ريفريش ويضيع اللي في الطابور */
     global:{ fetch:(u,o)=>{
@@ -1205,7 +1206,7 @@ function markDeviceActivated(){ try{ localStorage.setItem(DEV_ACT_FLAG,'1'); }ca
 function deviceEverActivated(){
   try{
     if(localStorage.getItem(DEV_ACT_FLAG)==='1') return true;
-    if(localStorage.getItem('queens_erp_device')) return true;   // مخزن جلسة Supabase نفسه
+    if(localStorage.getItem('masters_erp_device')) return true;   // مخزن جلسة Supabase نفسه
   }catch(e){}
   return false;
 }
@@ -4256,11 +4257,7 @@ async function _loadAllDataCore(guarded){
      3) رد فاضي على جهاز متعلّم = عطل تحميل — بنرمي خطأ **قبل ما نلمس الذاكرة
         أصلاً**، فالإقلاع يعرض «إعادة المحاولة» والمزامنة الصامتة بتعدّي الدورة
         دي وتحاول تاني — والبيانات في الحالتين ماتتلمستش. */
-  const liveDb = !!(data && (
-  data.settings ||
-  data.users ||
-  DATA_KEYS.some(k => Array.isArray(data[k]) && data[k].length > 0)
-));
+  const liveDb = !!(data && data.settings);
   if(liveDb){ try{ localStorage.setItem('mers_live_db_seen','1'); }catch(e){} }
   let seenLive = false;
   try{ seenLive = localStorage.getItem('mers_live_db_seen')==='1'; }catch(e){}
@@ -5007,7 +5004,7 @@ async function initApp(){
   if(!_deviceAuthed){
     /* م293: التفعيل اتشال من الجهاز (اتلغى أو اتحظر وهو مقفول) ⇐ صورة البيانات تتمسح.
        وقت عطل خدمة الدخول (م184) الجلسة بتفضل محفوظة على الجهاز ⇐ مابتتمسحش */
-    try{ if(!localStorage.getItem('queens_erp_device')) cacheWipe293(); }catch(e){}
+    try{ if(!localStorage.getItem('masters_erp_device')) cacheWipe293(); }catch(e){}
     /* م253: جهاز اتحظر (وتفعيله اتلغى) ⇐ شاشة «الجهاز ده موقوف» — مش «خدمة الدخول واقعة» */
     if(devBlockedFlag()){ window._devLocked = true; document.getElementById('root').innerHTML = devBlockedHTML(); return; }
     /* م184: الجهاز اتفعّل قبل كده؟ يبقى دي خدمة الدخول واقعة — مش إلغاء تفعيل */
@@ -33929,12 +33926,12 @@ function renderTeam(now){
   if(!teamTablesOk()) return `<div class="card" style="padding:22px;text-align:center;max-width:620px;margin:0 auto">
       <div style="font-size:40px">🤖</div><h3 style="margin:6px 0">فريق ماسترز</h3>
       <p style="font-size:14px;line-height:1.9"><b>شغّل ملف SQL م258 الأول</b> — <span dir="ltr">db/تحديث-م258-فريق-الوكلاء.sql</span><br>Supabase ← SQL Editor ← الصق الملف ← Run.</p>
-      <p class="muted" style="font-size:12.5px;line-height:1.9">هيطلعلك «مفتاح الفريق» في آخر النتيجة: حطه في ملف على الديسك توب اسمه <b dir="ltr">masters-team-key.txt</b>.<br>وبعدها اعمل تحديث للصفحة وهتلاقي زرار البداية هنا.</p></div>`;
+      <p class="muted" style="font-size:12.5px;line-height:1.9">هيطلعلك «مفتاح الفريق» في آخر النتيجة: حطه في ملف على الديسك توب اسمه <b dir="ltr">queens-team-key.txt</b>.<br>وبعدها اعمل تحديث للصفحة وهتلاقي زرار البداية هنا.</p></div>`;
   const ags = teamAgentsList();
   if(!ags.length) return `<div class="card" style="padding:22px;text-align:center;max-width:620px;margin:0 auto">
       <div style="font-size:40px">🤖</div><h3 style="margin:6px 0">فريق ماسترز</h3>
       <p class="muted" style="font-size:13.5px;line-height:1.9">3 وكلاء AI بيشتغلوا عنك: <b>المراقب</b> (الفلوس والغلط والتزام الموظفين) · <b>المحصّل</b> (المتأخرين ورسايل الواتساب) · <b>أمين المخزن</b> (النواقص والأسعار).<br>بيقروا البيانات بس، ومابيعدّلوش أي حاجة. إنت اللي بتقرر.</p>
-      <p class="muted" style="font-size:12px">ملف SQL م258 اتنفّذ ✓ — اتأكد إن «مفتاح الفريق» محطوط في ملف masters-team-key.txt على الديسك توب.</p>
+      <p class="muted" style="font-size:12px">ملف SQL م258 اتنفّذ ✓ — اتأكد إن «مفتاح الفريق» محطوط في ملف queens-team-key.txt على الديسك توب.</p>
       <button class="btn btn-accent" onclick="teamSeed()">🚀 ابدأ الفريق</button></div>`;
   if(teamSel && !ags.some(a=>a.id === teamSel)) teamSel = '';
   let ci = 0;
